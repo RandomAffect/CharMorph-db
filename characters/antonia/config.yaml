@@ -33,9 +33,6 @@ underwear:
   - panties
   - bra
 
-hairstyles:
-  - eyelashes0
-
 armature:
   rigify:
     bones:
@@ -58,7 +55,7 @@ armature:
     title: Default (Rigify)
     type: rigify
     file: metarig.blend
-    obj_name: metarig
+    obj_name: metarig-antonia
     tweaks:
       - ../../tweaks/rigify_extended.yaml
       #- tweaks/eyes.yaml

@@ -1,0 +1,43 @@
+name: Release Reom
+
+on:
+  push:
+    tags:
+      - "blender-5.2.lts-dev.[0-9]+"
+      - "reom-v*"
+
+permissions:
+  contents: write
+
+env:
+  RELEASE_ASSET: reom-${{ github.ref_name }}.zip
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build Reom archive
+        run: python3 scripts/build_reom_zip.py --ref HEAD --output "dist/$RELEASE_ASSET"
+      - name: Publish Reom archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          if ! assets=$(gh release view "$tag" --json assets --jq '.assets[].name'); then
+            release_options=()
+            if [[ "$tag" =~ ^blender-5[.]2[.]lts-dev[.][0-9]+$ ]]; then
+              release_options+=(--latest)
+            fi
+            gh release create "$tag" "dist/$RELEASE_ASSET" --verify-tag "${release_options[@]}" \
+              --title "Reom ${tag#reom-}" --generate-notes
+          elif grep -Fxq -- "$RELEASE_ASSET" <<< "$assets"; then
+            downloaded=$(mktemp -d "$RUNNER_TEMP/reom-release.XXXXXX")
+            gh release download "$tag" --pattern "$RELEASE_ASSET" --dir "$downloaded"
+            cmp "dist/$RELEASE_ASSET" "$downloaded/$RELEASE_ASSET"
+          else
+            gh release upload "$tag" "dist/$RELEASE_ASSET"
+          fi
